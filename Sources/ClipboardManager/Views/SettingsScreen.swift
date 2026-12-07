@@ -122,6 +122,10 @@ struct SettingsScreen: View {
                     Toggle("", isOn: $settings.fetchLinkPreviews).toggleStyle(PillToggleStyle())
                 }
                 line
+                row("Recognize text in images", subtitle: "On-device; makes screenshots searchable") {
+                    Toggle("", isOn: $settings.recognizeImageText).toggleStyle(PillToggleStyle())
+                }
+                line
                 row("Paste with ⏎", subtitle: Paster.canPaste ? "Allowed" : "Needs Accessibility access") {
                     if !Paster.canPaste {
                         Button("Allow") { Paster.requestAccess() }

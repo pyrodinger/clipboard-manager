@@ -14,6 +14,7 @@ Press a shortcut, find something you copied earlier this week, and paste it agai
 - Rename anything you copied so it's easy to find again
 - History for the last 7 days (adjustable), pinned items and favorites that never expire
 - Search across everything you copied
+- Recognizes text in images on-device so screenshots are searchable (can be turned off)
 - Delete single items with undo, or hold to clear all history
 - Never saves passwords copied from password managers
 - A soft sound when something is copied (can be turned off)

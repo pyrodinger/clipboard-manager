@@ -75,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         watcher = PasteboardWatcher(store: store, settings: settings)
         watcher.start()
         watcher.backfillGIFPreviews()
+        watcher.backfillImageText()
         watcher.reclassifyColors()
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -104,6 +105,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         registerHotKey()
 
         settings.$retentionDays.dropFirst().sink { [weak self] days in self?.store.prune(days: days) }.store(in: &cancellables)
+        settings.$recognizeImageText.dropFirst().sink { [weak self] enabled in
+            if enabled { self?.watcher.backfillImageText() }
+        }.store(in: &cancellables)
         pruneTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self.map { $0.store.prune(days: $0.settings.retentionDays) } }
         }

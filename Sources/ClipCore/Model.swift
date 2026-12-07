@@ -13,6 +13,8 @@ public struct ClipItem: Codable, Identifiable, Equatable, Sendable {
     public var fileURLs: [URL]?
     /// File name of the stored PNG, for image items.
     public var imageName: String?
+    /// Text recognized on-device from an image, for search.
+    public var recognizedText: String?
     /// File name of stored RTF data, for text copied with formatting.
     public var richTextName: String?
     /// Page title, for link items, fetched after the link is copied.
@@ -44,6 +46,7 @@ public struct ClipItem: Codable, Identifiable, Equatable, Sendable {
         id: UUID = UUID(),
         kind: ClipKind,
         text: String? = nil,
+        recognizedText: String? = nil,
         fileURLs: [URL]? = nil,
         imageName: String? = nil,
         richTextName: String? = nil,
@@ -63,6 +66,7 @@ public struct ClipItem: Codable, Identifiable, Equatable, Sendable {
         self.id = id
         self.kind = kind
         self.text = text
+        self.recognizedText = recognizedText
         self.fileURLs = fileURLs
         self.imageName = imageName
         self.richTextName = richTextName
@@ -107,7 +111,7 @@ public struct ClipItem: Codable, Identifiable, Equatable, Sendable {
 
     /// Text that search matches against.
     public var searchableText: String {
-        [customTitle, text, linkTitle, fileURLs?.map(\.lastPathComponent).joined(separator: " "), sourceName]
+        [customTitle, text, recognizedText, linkTitle, fileURLs?.map(\.lastPathComponent).joined(separator: " "), sourceName]
             .compactMap { $0 }
             .joined(separator: " ")
     }

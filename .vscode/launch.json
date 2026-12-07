@@ -1,0 +1,44 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:clipboard-manager}",
+            "name": "Debug ClipboardManager",
+            "target": "ClipboardManager",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug ClipboardManager"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:clipboard-manager}",
+            "name": "Release ClipboardManager",
+            "target": "ClipboardManager",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release ClipboardManager"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:clipboard-manager}",
+            "name": "Debug ClipCoreChecks",
+            "target": "ClipCoreChecks",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug ClipCoreChecks"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:clipboard-manager}",
+            "name": "Release ClipCoreChecks",
+            "target": "ClipCoreChecks",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release ClipCoreChecks"
+        }
+    ]
+}

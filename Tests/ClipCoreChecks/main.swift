@@ -59,6 +59,11 @@ struct HistoryTests {
         expect(History.filtered(items, filter: .links, query: "").count == 1)
     }
 
+    func imageOCRTextIsSearchable() {
+        let image = ClipItem(kind: .image, recognizedText: "Quarterly revenue: 42%", signature: "image")
+        expect(History.filtered([image], filter: .all, query: "quarterly revenue").count == 1)
+    }
+
     func dailyCountsEndWithToday() {
         let items = [item("a", hoursAgo: 1), item("b", hoursAgo: 2), item("c", hoursAgo: 26), item("old", hoursAgo: 24 * 9)]
         expect(History.dailyCounts(items, days: 7, now: now, calendar: cal) == [0, 0, 0, 0, 0, 1, 2])
@@ -198,6 +203,7 @@ func expect(_ condition: @autoclosure () -> Bool, file: StaticString = #fileID, 
     let h = HistoryTests()
     run("groupsPinnedThenByDay", h.groupsPinnedThenByDay)
     run("filterAndSearch", h.filterAndSearch)
+    run("imageOCRTextIsSearchable", h.imageOCRTextIsSearchable)
     run("dailyCountsEndWithToday", h.dailyCountsEndWithToday)
     run("expiredSkipsPinned", h.expiredSkipsPinned)
     run("timeLabels", h.timeLabels)

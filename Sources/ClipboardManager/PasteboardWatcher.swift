@@ -10,6 +10,7 @@ final class PasteboardWatcher {
     private let settings: AppSettings
     private var lastChangeCount: Int
     private var timer: Timer?
+    private var recognizingImageIDs = Set<UUID>()
 
     init(store: ClipStore, settings: AppSettings) {
         self.store = store
@@ -34,6 +35,14 @@ final class PasteboardWatcher {
         }
     }
 
+    /// Starts OCR for older images when the setting is enabled.
+    func backfillImageText() {
+        guard settings.recognizeImageText else { return }
+        for item in store.items where item.kind == .image && !item.isGIF && item.recognizedText == nil {
+            recognizeImageText(item.id)
+        }
+    }
+
     func start() {
         timer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
@@ -55,7 +64,25 @@ final class PasteboardWatcher {
         if let item = capture(types: types, sourceID: app?.bundleIdentifier, sourceName: app?.localizedName) {
             let id = store.add(item)
             if item.kind == .link { fetchPreview(id) }
+            if item.kind == .image { recognizeImageText(id) }
             if settings.copySound { Self.copySound?.play() }
+        }
+    }
+
+    private func recognizeImageText(_ id: UUID) {
+        guard settings.recognizeImageText,
+              let item = store.item(id), item.kind == .image, !item.isGIF,
+              item.recognizedText == nil,
+              let url = store.imageURL(for: item),
+              recognizingImageIDs.insert(id).inserted else { return }
+        Task { [weak self, store, settings] in
+            let text = await Task.detached(priority: .utility) {
+                ImageTextRecognizer.recognize(at: url)
+            }.value
+            guard let self else { return }
+            self.recognizingImageIDs.remove(id)
+            guard settings.recognizeImageText, let text else { return }
+            store.update(id) { $0.recognizedText = text }
         }
     }
 
