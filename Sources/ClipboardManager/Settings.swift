@@ -56,6 +56,7 @@ final class AppSettings: ObservableObject {
     @Published var copySound: Bool { didSet { defaults.set(copySound, forKey: "copySound") } }
     @Published var fetchLinkPreviews: Bool { didSet { defaults.set(fetchLinkPreviews, forKey: "fetchLinkPreviews") } }
     @Published var recognizeImageText: Bool { didSet { defaults.set(recognizeImageText, forKey: "recognizeImageText") } }
+    @Published var checkForUpdates: Bool { didSet { defaults.set(checkForUpdates, forKey: "checkForUpdates") } }
     @Published var hotKey: KeyCombo {
         didSet { defaults.set(try? JSONEncoder().encode(hotKey), forKey: "hotKey") }
     }
@@ -63,7 +64,7 @@ final class AppSettings: ObservableObject {
     init() {
         defaults.register(defaults: [
             "retentionDays": 7, "keepText": true, "keepImages": true,
-            "keepLinks": true, "keepFiles": true, "keepColors": true, "fetchLinkPreviews": true, "recognizeImageText": true, "copySound": true, "magnification": 2.2,
+            "keepLinks": true, "keepFiles": true, "keepColors": true, "fetchLinkPreviews": true, "recognizeImageText": true, "copySound": true, "magnification": 2.2, "checkForUpdates": true,
         ])
         retentionDays = defaults.integer(forKey: "retentionDays")
         keepText = defaults.bool(forKey: "keepText")
@@ -74,6 +75,7 @@ final class AppSettings: ObservableObject {
         fetchLinkPreviews = defaults.bool(forKey: "fetchLinkPreviews")
         recognizeImageText = defaults.bool(forKey: "recognizeImageText")
         copySound = defaults.bool(forKey: "copySound")
+        checkForUpdates = defaults.bool(forKey: "checkForUpdates")
         magnification = defaults.double(forKey: "magnification")
         hotKey = defaults.data(forKey: "hotKey").flatMap { try? JSONDecoder().decode(KeyCombo.self, from: $0) } ?? .default
     }

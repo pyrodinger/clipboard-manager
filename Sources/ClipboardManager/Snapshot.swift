@@ -15,7 +15,7 @@ enum Snapshot {
         let full = sampleStore(at: tmp.appendingPathComponent("full"))
         let empty = ClipStore(directory: tmp.appendingPathComponent("empty"))
 
-        func shot(_ name: String, store: ClipStore, dark: Bool = true, configure: (Controller) -> Void = { _ in }) {
+        func shot(_ name: String, store: ClipStore, dark: Bool = true, update: String? = nil, configure: (Controller) -> Void = { _ in }) {
             let controller = Controller(store: store, settings: settings)
             controller.isSnapshot = true
             controller.prepareForOpen()
@@ -24,6 +24,7 @@ enum Snapshot {
                 .environmentObject(controller)
                 .environmentObject(store)
                 .environmentObject(settings)
+                .environmentObject(UpdateChecker(settings: settings, available: update.map { .init(version: $0, url: URL(string: "https://github.com")!) }))
                 .environment(\.colorScheme, dark ? .dark : .light)
             let renderer = ImageRenderer(content: view)
             renderer.scale = 2
@@ -46,6 +47,8 @@ enum Snapshot {
         shot("colors-light", store: full, dark: false) { $0.filter = .colors }
         shot("detail-color-dark", store: full) { c in c.filter = .colors; c.openDetail(c.visibleItems[0]) }
         loupe(to: directory.appendingPathComponent("loupe.png"))
+        shot("update-dark", store: full, update: "0.3.0")
+        shot("update-light", store: full, dark: false, update: "0.3.0")
         shot("toast-dark", store: full) { c in c.delete(c.visibleItems[3]) }
     }
 

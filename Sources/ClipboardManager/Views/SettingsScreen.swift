@@ -126,6 +126,10 @@ struct SettingsScreen: View {
                     Toggle("", isOn: $settings.recognizeImageText).toggleStyle(PillToggleStyle())
                 }
                 line
+                row("Check for updates", subtitle: "Once a day on GitHub; nothing about you is sent") {
+                    Toggle("", isOn: $settings.checkForUpdates).toggleStyle(PillToggleStyle())
+                }
+                line
                 row("Paste with ⏎", subtitle: Paster.canPaste ? "Allowed" : "Needs Accessibility access") {
                     if !Paster.canPaste {
                         Button("Allow") { Paster.requestAccess() }

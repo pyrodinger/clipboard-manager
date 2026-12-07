@@ -60,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let settings = AppSettings()
     private lazy var store = ClipStore(directory: AppPaths.support)
     private lazy var controller = Controller(store: store, settings: settings)
+    private lazy var updates = UpdateChecker(settings: settings)
     private var watcher: PasteboardWatcher!
     private var statusItem: NSStatusItem!
     private var panel: ClipPanel!
@@ -92,6 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             .environmentObject(controller)
             .environmentObject(store)
             .environmentObject(settings)
+            .environmentObject(updates)
         hosting = NSHostingView(rootView: root)
         hosting.frame = NSRect(x: 0, y: 0, width: Theme.panelWidth, height: Theme.panelHeight)
         hosting.autoresizingMask = [.width, .height]
@@ -107,6 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         controller.hotKeyChanged = { [weak self] in self?.registerHotKey() }
         controller.pickColor = { [weak self] in self?.pickColor() }
         registerHotKey()
+        updates.start()
         pickHotKey = HotKey(combo: KeyCombo(keyCode: UInt32(kVK_ANSI_C), modifiers: NSEvent.ModifierFlags([.control, .command]).rawValue, keyLabel: "C"), id: 2) { [weak self] in
             MainActor.assumeIsolated { self?.pickColor() }
         }

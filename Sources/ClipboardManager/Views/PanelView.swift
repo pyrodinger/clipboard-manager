@@ -25,6 +25,7 @@ struct ListScreen: View {
     @EnvironmentObject private var c: Controller
     @EnvironmentObject private var store: ClipStore
     @EnvironmentObject private var settings: AppSettings
+    @EnvironmentObject private var updates: UpdateChecker
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -49,6 +50,7 @@ struct ListScreen: View {
             }
             if let title = c.toastTitle { toast(title) }
             if c.needsAccessibility { accessibilityBanner }
+            if let release = updates.available { updateBanner(release) }
             Divider1()
             footer
         }
@@ -232,6 +234,31 @@ struct ListScreen: View {
         .buttonStyle(.plain)
         .padding(.horizontal, 8)
         .padding(.top, 8)
+    }
+
+    /// Shown when a newer version is on GitHub. "How to update" opens the release page.
+    private func updateBanner(_ release: UpdateChecker.Release) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "arrow.down.circle").font(.system(size: 12)).foregroundStyle(Theme.accent)
+            Text("Version \(release.version) is available").font(.system(size: 12)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+            Spacer(minLength: 6)
+            Button("How to update") {
+                NSWorkspace.shared.open(release.url)
+                c.hidePanel()
+            }
+            .buttonStyle(.plain)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(Theme.accent)
+            Button { updates.dismiss() } label: {
+                Image(systemName: "xmark").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.textTertiary).frame(width: 16, height: 16).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Hide until the next version")
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 12)
+        .padding(.vertical, 10)
+        .background(Theme.accentSoft)
     }
 
     private var footer: some View {
