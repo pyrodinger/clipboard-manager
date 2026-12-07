@@ -58,6 +58,7 @@ public final class ClipStore: ObservableObject {
             existing.createdAt = item.createdAt
             existing.sourceBundleID = item.sourceBundleID ?? existing.sourceBundleID
             existing.sourceName = item.sourceName ?? existing.sourceName
+            existing.picked = item.picked
             items.insert(existing, at: 0)
         } else {
             items.insert(item, at: 0)

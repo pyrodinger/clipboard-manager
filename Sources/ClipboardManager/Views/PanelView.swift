@@ -35,10 +35,13 @@ struct ListScreen: View {
                 filters
             }
             Divider1()
+            if c.filter == .colors && c.tab == .history && !store.items.isEmpty { pickRow }
             if store.items.isEmpty {
                 EmptyStateView()
             } else if c.tab == .favorites && c.query.isEmpty && c.filter == .all && c.visibleItems.isEmpty {
                 noFavorites
+            } else if c.visibleItems.isEmpty && c.filter == .colors && c.query.isEmpty {
+                Text("Colors you copy or pick show up here").font(.system(size: 13)).foregroundStyle(Theme.textTertiary).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if c.visibleItems.isEmpty {
                 Text("No matches").font(.system(size: 13)).foregroundStyle(Theme.textTertiary).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -207,8 +210,36 @@ struct ListScreen: View {
         .background(Theme.accentSoft)
     }
 
+    /// Starts the screen colour picker. Shown above the history when the Colors filter is on.
+    private var pickRow: some View {
+        Button { c.pickColor() } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "eyedropper").font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.accent)
+                    .frame(width: 36, height: 36)
+                    .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Pick a color").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.accent)
+                    Text("From anywhere on screen").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                }
+                Spacer()
+                Text("⌃⌘C").font(Theme.label(11)).foregroundStyle(Theme.textSecondary)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(Theme.selected, in: RoundedRectangle(cornerRadius: 5))
+            }
+            .padding(8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 8)
+        .padding(.top, 8)
+    }
+
     private var footer: some View {
         HStack(spacing: 10) {
+            if c.filter == .colors {
+                let n = c.visibleItems.count
+                Text("\(n) \(n == 1 ? "color" : "colors")").font(Theme.label(11)).foregroundStyle(Theme.textTertiary)
+            }
             Spacer()
             Button { c.screen = .settings } label: {
                 Image(systemName: "gearshape").font(.system(size: 13)).foregroundStyle(Theme.textTertiary)

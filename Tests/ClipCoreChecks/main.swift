@@ -32,6 +32,35 @@ struct ClassifierTests {
     }
 }
 
+struct ColorTests {
+    func formats() {
+        let c = ColorValue(hex: "3d8bff")!
+        expect(c.hex == "#3D8BFF")
+        expect(c.rgb == "61, 139, 255")
+        expect(c.hsl == "216°, 100%, 62%")
+        expect(c.swiftUI == "Color(red: 0.24, green: 0.55, blue: 1)")
+        expect(ColorValue(hex: "#fff")!.hex == "#FFFFFF")
+        expect(ColorValue(hex: "#00000080")!.hex == "#00000080")
+        expect(ColorValue(hex: "nope") == nil)
+        expect(ColorValue.white.oklch == "1.00 0.00 0")
+        expect(ColorValue(hex: "#FF0000")!.oklch == "0.63 0.26 29")
+    }
+
+    func contrastAndName() {
+        let c = ColorValue(hex: "#3D8BFF")!
+        expect(String(format: "%.1f", c.contrast(with: .white)) == "3.3")
+        expect(String(format: "%.1f", c.contrast(with: .black)) == "6.3")
+        expect(ColorValue.grade(3.3) == "AA Large" && ColorValue.grade(6.3) == "AA" && ColorValue.grade(21) == "AAA" && ColorValue.grade(2) == "Fails")
+        expect(c.name == "Azure")
+        expect(ColorValue(hex: "#FE0101")!.name == "Red")
+    }
+
+    func colorsFilter() {
+        let color = ClipItem(kind: .color, text: "#3D8BFF", signature: "c")
+        expect(ClipFilter.colors.matches(color) && !ClipFilter.text.matches(color))
+    }
+}
+
 struct HistoryTests {
     let cal: Calendar = {
         var c = Calendar(identifier: .gregorian)
@@ -55,7 +84,8 @@ struct HistoryTests {
     func filterAndSearch() {
         let items = [item("Invoice due", hoursAgo: 1), item("#3D8BFF", hoursAgo: 2, kind: .color), item("https://a.com", hoursAgo: 3, kind: .link)]
         expect(History.filtered(items, filter: .all, query: "invoice").count == 1)
-        expect(History.filtered(items, filter: .text, query: "").count == 2)
+        expect(History.filtered(items, filter: .text, query: "").count == 1)
+        expect(History.filtered(items, filter: .colors, query: "").count == 1)
         expect(History.filtered(items, filter: .links, query: "").count == 1)
     }
 
@@ -201,6 +231,10 @@ func expect(_ condition: @autoclosure () -> Bool, file: StaticString = #fileID, 
     run("code", c.code)
     run("passwordManagersAreSkipped", c.passwordManagersAreSkipped)
     let h = HistoryTests()
+    let col = ColorTests()
+    run("colorFormats", col.formats)
+    run("colorContrastAndName", col.contrastAndName)
+    run("colorsFilter", col.colorsFilter)
     run("groupsPinnedThenByDay", h.groupsPinnedThenByDay)
     run("filterAndSearch", h.filterAndSearch)
     run("imageOCRTextIsSearchable", h.imageOCRTextIsSearchable)

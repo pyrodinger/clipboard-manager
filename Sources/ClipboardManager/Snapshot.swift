@@ -42,6 +42,10 @@ enum Snapshot {
         shot("settings-dark", store: full) { $0.screen = .settings }
         shot("detail-text-dark", store: full) { c in c.openDetail(c.visibleItems.first { $0.kind == .code } ?? c.visibleItems[1]) }
         shot("detail-color-light", store: full, dark: false) { c in if let i = c.visibleItems.first(where: { $0.kind == .color }) { c.openDetail(i) } }
+        shot("colors-dark", store: full) { $0.filter = .colors }
+        shot("colors-light", store: full, dark: false) { $0.filter = .colors }
+        shot("detail-color-dark", store: full) { c in c.filter = .colors; c.openDetail(c.visibleItems[0]) }
+        loupe(to: directory.appendingPathComponent("loupe.png"))
         shot("toast-dark", store: full) { c in c.delete(c.visibleItems[3]) }
     }
 
@@ -56,13 +60,43 @@ enum Snapshot {
             ClipItem(kind: .file, fileURLs: [URL(fileURLWithPath: "/Users/me/Movies/trailer-final.mov")], byteCount: 248_000_000, sourceName: "Finder", createdAt: h(28), signature: "2"),
             ClipItem(kind: .code, text: "git push -u origin main", sourceName: "Terminal", createdAt: h(25), signature: "3"),
             ClipItem(kind: .text, text: "Invoice #0412 due on the 15th, net 30", sourceName: "Notes", createdAt: h(50), signature: "4"),
-            ClipItem(kind: .color, text: "#3D8BFF", sourceName: "Figma", createdAt: h(4), signature: "5"),
             ClipItem(kind: .link, text: "https://www.inspora.design/posts/dither-waves", sourceName: "Arc", createdAt: h(1), signature: "6"),
             ClipItem(id: imageID, kind: .image, imageName: imageName, pixelWidth: 1840, pixelHeight: 1196, sourceBundleID: "com.apple.screencaptureui", sourceName: "Screenshot", createdAt: h(0.3), signature: "7"),
+            picked(ClipItem(kind: .color, text: "#7B5CFF", sourceName: "Figma", createdAt: h(26), signature: "9")),
+            ClipItem(kind: .color, text: "#F5C542", sourceName: "Arc", createdAt: h(3), signature: "10"),
+            ClipItem(kind: .color, text: "#17A05D", sourceName: "Figma", createdAt: h(1.2), signature: "11"),
+            picked(ClipItem(kind: .color, text: "#FF6A3D", sourceName: "Safari", createdAt: h(0.2), signature: "12")),
+            picked(ClipItem(kind: .color, text: "#3D8BFF", sourceName: "Figma", createdAt: h(0.01), signature: "13")),
             ClipItem(kind: .text, text: "Thanks! I'll send the invoice tonight", sourceName: "Mail", createdAt: h(0.04), signature: "8"),
         ]
         for item in items.sorted(by: { $0.createdAt < $1.createdAt }) { store.add(item) }
         return store
+    }
+
+    /// The picker's loupe over a made-up screen, with the pointer on the edge of a blue block.
+    private static func loupe(to url: URL) {
+        let size = CGSize(width: 800, height: 500)
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1600, pixelsHigh: 1000, bitsPerSample: 8, samplesPerPixel: 4,
+                                   hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        rep.size = size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSColor(hex: 0xF4F4F6).setFill(); NSRect(origin: .zero, size: size).fill()
+        NSColor(hex: 0x3D8BFF).setFill(); NSRect(x: 200, y: 200, width: 260, height: 140).fill()
+        NSColor(hex: 0xFF6A3D).setFill(); NSRect(x: 460, y: 260, width: 120, height: 80).fill()
+        NSColor(hex: 0x16161A).setFill(); NSRect(x: 80, y: 420, width: 640, height: 40).fill()
+        NSGraphicsContext.restoreGraphicsState()
+        guard let cg = rep.cgImage else { return }
+        let image = ColorPicker.preview(of: cg, screenSize: size, at: CGPoint(x: 458, y: 300))
+        guard let tiff = image.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return }
+        try? png.write(to: url)
+        print(url.path)
+    }
+
+    private static func picked(_ item: ClipItem) -> ClipItem {
+        var item = item
+        item.picked = true
+        return item
     }
 
     private static func gradientPNG() -> Data {

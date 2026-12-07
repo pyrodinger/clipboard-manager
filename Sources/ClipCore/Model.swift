@@ -32,6 +32,13 @@ public struct ClipItem: Codable, Identifiable, Equatable, Sendable {
     public var sourceName: String?
     public var createdAt: Date
     public var pinned: Bool
+    /// Stored as optional so older history still loads.
+    private var pickedOnScreen: Bool?
+    /// A colour picked from the screen with the picker, rather than copied.
+    public var picked: Bool {
+        get { pickedOnScreen ?? false }
+        set { pickedOnScreen = newValue ? true : nil }
+    }
     /// Stored as optional so history saved before favorites existed still loads.
     private var favorited: Bool?
     /// Favorites live in their own tab and never expire.
@@ -118,7 +125,7 @@ public struct ClipItem: Codable, Identifiable, Equatable, Sendable {
 }
 
 public enum ClipFilter: String, CaseIterable, Identifiable, Sendable {
-    case all, text, images, links, files
+    case all, text, images, links, colors, files
 
     public var id: String { rawValue }
 
@@ -128,6 +135,7 @@ public enum ClipFilter: String, CaseIterable, Identifiable, Sendable {
         case .text: "Text"
         case .images: "Images"
         case .links: "Links"
+        case .colors: "Colors"
         case .files: "Files"
         }
     }
@@ -136,9 +144,10 @@ public enum ClipFilter: String, CaseIterable, Identifiable, Sendable {
         let kind = item.kind
         switch self {
         case .all: return true
-        case .text: return kind == .text || kind == .code || kind == .color
+        case .text: return kind == .text || kind == .code
         case .images: return kind == .image
         case .links: return kind == .link
+        case .colors: return kind == .color
         case .files: return kind == .file
         }
     }

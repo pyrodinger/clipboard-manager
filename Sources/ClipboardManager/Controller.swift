@@ -14,6 +14,8 @@ final class Controller: ObservableObject {
     var hidePanel: () -> Void = {}
     /// Set by the app: called before writing to the pasteboard so the watcher skips our own copy.
     var willWritePasteboard: () -> Void = {}
+    /// Set by the app: hides the panel and starts the screen colour picker.
+    var pickColor: () -> Void = {}
     /// Set by the app: re-registers the global shortcut.
     var hotKeyChanged: () -> Void = {}
     /// True when rendering static snapshots, where AppKit-backed views are unavailable.
@@ -105,6 +107,14 @@ final class Controller: ObservableObject {
             // The item is on the clipboard; the user presses ⌘V. Offer to enable auto-paste next time.
             needsAccessibility = true
         }
+    }
+
+    /// Puts text on the clipboard without adding it to history, for copying one format of a colour.
+    func copyText(_ text: String) {
+        willWritePasteboard()
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        willWritePasteboard()
     }
 
     func delete(_ item: ClipItem) {
@@ -273,6 +283,7 @@ final class Controller: ObservableObject {
             if let b = item.byteCount { parts.append(ByteCountFormatter.string(fromByteCount: Int64(b), countStyle: .file)) }
         default: break
         }
+        if item.picked { parts.append("Picked") }
         if let source = item.sourceName { parts.append(source) }
         parts.append(item.pinned ? "pinned" : History.timeLabel(item.createdAt))
         return parts.joined(separator: " · ")

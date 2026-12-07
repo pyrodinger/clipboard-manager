@@ -28,7 +28,7 @@ struct DetailScreen: View {
             .help("Back  esc")
             VStack(alignment: .leading, spacing: 1) {
                 Text(c.displayTitle(item)).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.textPrimary).lineLimit(1)
-                Text(c.meta(item)).font(.system(size: 11)).foregroundStyle(Theme.textTertiary).lineLimit(1)
+                Text(item.kind == .color ? [ColorValue(hex: item.text ?? "")?.name, c.meta(item)].compactMap { $0 }.joined(separator: " · ") : c.meta(item)).font(.system(size: 11)).foregroundStyle(Theme.textTertiary).lineLimit(1)
             }
             Spacer()
             if item.favorite { Image(systemName: "star.fill").font(.system(size: 11)).foregroundStyle(Theme.accent) }
@@ -72,36 +72,10 @@ struct DetailScreen: View {
 
     // MARK: Kinds
 
-    private var colorDetail: some View {
-        let raw = (item.text ?? "").uppercased()
-        let hex = raw.hasPrefix("#") ? raw : "#" + raw
-        let ns = colorFromHex(hex).map { NSColor($0).usingColorSpace(.sRGB) } ?? nil
-        return VStack(spacing: 16) {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(colorFromHex(hex) ?? .gray)
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.strokeStrong))
-                .frame(height: 220)
-            VStack(spacing: 0) {
-                valueRow("HEX", hex)
-                if let ns {
-                    Rectangle().fill(Theme.strokeSubtle).frame(height: 1)
-                    valueRow("RGB", "\(Int(round(ns.redComponent * 255))), \(Int(round(ns.greenComponent * 255))), \(Int(round(ns.blueComponent * 255)))")
-                }
-            }
-            .background(Theme.selected, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            Spacer()
+    @ViewBuilder private var colorDetail: some View {
+        if let color = ColorValue(hex: item.text ?? "") {
+            ColorDetail(color: color)
         }
-        .padding(16)
-    }
-
-    private func valueRow(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label).font(Theme.label(11)).foregroundStyle(Theme.textTertiary)
-            Spacer()
-            Text(value).font(.system(size: 13, design: .monospaced)).foregroundStyle(Theme.textPrimary).textSelection(.enabled)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
     }
 
     @ViewBuilder private var imageDetail: some View {
@@ -254,4 +228,93 @@ private final class FilePreviewModel: ObservableObject {
         let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 360, height: 240), scale: 2, representationTypes: .thumbnail)
         image = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).nsImage
     }
+}
+
+/// A colour's swatch, its value in five formats (click a row to copy it) and its contrast on white and black.
+private struct ColorDetail: View {
+    let color: ColorValue
+    @EnvironmentObject private var c: Controller
+    @StateObject private var rows = FormatRowState()
+
+    var body: some View {
+        let swatch = colorFromHex(color.hex) ?? .gray
+        VStack(alignment: .leading, spacing: 14) {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(swatch)
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.strokeStrong))
+                .frame(height: 132)
+            let formats = [("HEX", color.hex), ("RGB", color.rgb), ("HSL", color.hsl), ("OKLCH", color.oklch), ("SwiftUI", color.swiftUI)]
+            VStack(spacing: 0) {
+                ForEach(Array(formats.enumerated()), id: \.offset) { i, f in
+                    if i > 0 { Rectangle().fill(Theme.strokeSubtle).frame(height: 1) }
+                    formatRow(f.0, f.1)
+                }
+            }
+            .background(Theme.selected, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            SectionLabel(title: "Contrast").padding(.leading, 4).padding(.top, 2)
+            HStack(spacing: 8) {
+                contrastChip(on: .white, label: "on white")
+                contrastChip(on: .black, label: "on black")
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+    }
+
+    private func formatRow(_ label: String, _ value: String) -> some View {
+        let active = rows.hovered == label || rows.copied == label
+        return Button { copy(label, value) } label: {
+            HStack(spacing: 8) {
+                Text(label).font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
+                Spacer(minLength: 16)
+                Text(value).font(.system(size: 13).monospacedDigit()).foregroundStyle(Theme.textPrimary).lineLimit(1).truncationMode(.tail)
+                if active {
+                    Image(systemName: rows.copied == label ? "checkmark" : "doc.on.doc")
+                        .font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.accent).frame(width: 14)
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 40)
+            .background(active ? Theme.selected : .clear)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { rows.hovered = $0 ? label : (rows.hovered == label ? nil : rows.hovered) }
+        .help("Copy \(label)")
+    }
+
+    private func copy(_ label: String, _ value: String) {
+        c.copyText(value)
+        rows.copied = label
+        Task { @MainActor [rows] in
+            try? await Task.sleep(for: .seconds(1.2))
+            if rows.copied == label { rows.copied = nil }
+        }
+    }
+
+    private func contrastChip(on background: ColorValue, label: String) -> some View {
+        let ratio = color.contrast(with: background)
+        return HStack(spacing: 10) {
+            Text("Aa").font(.system(size: 13, weight: .semibold)).foregroundStyle(colorFromHex(color.hex) ?? .gray)
+                .frame(width: 32, height: 32)
+                .background(colorFromHex(background.hex) ?? .white, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.strokeSubtle))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(format: "%.1f:1", ratio)).font(.system(size: 13, weight: .semibold).monospacedDigit()).foregroundStyle(Theme.textPrimary)
+                Text("\(ColorValue.grade(ratio)) · \(label)").font(.system(size: 11)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity)
+        .background(Theme.selected, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+/// Which format row is under the pointer, and which was just copied.
+@MainActor
+private final class FormatRowState: ObservableObject {
+    @Published var hovered: String?
+    @Published var copied: String?
 }

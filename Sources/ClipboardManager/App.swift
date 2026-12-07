@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import ClipCore
 import Combine
 import SwiftUI
@@ -64,6 +65,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var panel: ClipPanel!
     private var hosting: NSView!
     private var hotKey: HotKey?
+    private var pickHotKey: HotKey?
+    private let colorPicker = ColorPicker()
     private var keyMonitor: Any?
     private var pruneTimer: Timer?
     private var cancellables: Set<AnyCancellable> = []
@@ -102,7 +105,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         controller.hidePanel = { [weak self] in self?.hidePanel() }
         controller.willWritePasteboard = { [weak self] in self?.watcher.ignoreCurrentContents() }
         controller.hotKeyChanged = { [weak self] in self?.registerHotKey() }
+        controller.pickColor = { [weak self] in self?.pickColor() }
         registerHotKey()
+        pickHotKey = HotKey(combo: KeyCombo(keyCode: UInt32(kVK_ANSI_C), modifiers: NSEvent.ModifierFlags([.control, .command]).rawValue, keyLabel: "C"), id: 2) { [weak self] in
+            MainActor.assumeIsolated { self?.pickColor() }
+        }
 
         settings.$retentionDays.dropFirst().sink { [weak self] days in self?.store.prune(days: days) }.store(in: &cancellables)
         settings.$recognizeImageText.dropFirst().sink { [weak self] enabled in
@@ -121,6 +128,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hotKey = nil
         hotKey = HotKey(combo: settings.hotKey) { [weak self] in
             MainActor.assumeIsolated { self?.togglePanel(atMouse: true) }
+        }
+    }
+
+    /// Picks a colour on screen, copies it and adds it to history as a picked colour.
+    private func pickColor() {
+        hidePanel()
+        colorPicker.pick { [weak self] pick in
+            guard let self, let pick else { return }
+            let hex = pick.color.hex
+            var item = ClipItem(kind: .color, text: hex, byteCount: hex.utf8.count, sourceBundleID: pick.bundleID,
+                                sourceName: pick.appName, signature: "txt:" + hex)
+            item.picked = true
+            self.store.add(item)
+            self.controller.copyText(pick.copyText)
+            if self.settings.copySound { NSSound(named: "Purr").map { $0.volume = 0.25; $0.play() } }
         }
     }
 
@@ -162,6 +184,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Let SwiftUI draw the fresh state first, then unfold a picture of it.
         DispatchQueue.main.async { [weak self] in
             guard let self, self.panel.isVisible else { return }
+            self.focusSearch()
             Unfold.play(self.hosting, in: self.panel)
         }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -187,7 +210,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
             return nil
         }
-        return editing ? event : nil
+        if editing { return event }
+        // Typing with nothing focused goes to the search field.
+        if let chars = event.characters, !chars.isEmpty, chars.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) }) {
+            focusSearch()
+            if panel.firstResponder is NSTextView { return event }
+        }
+        return nil
+    }
+
+    /// Puts the cursor in the search field. SwiftUI's focus state can say the field is focused
+    /// after the panel was hidden while AppKit has moved focus elsewhere, so set it in AppKit.
+    private func focusSearch() {
+        guard controller.screen == .list, controller.renamingID == nil,
+              !(panel.firstResponder is NSTextView),
+              let field = Self.firstEditableField(in: hosting) else { return }
+        panel.makeFirstResponder(field)
+    }
+
+    private static func firstEditableField(in view: NSView) -> NSTextField? {
+        if let field = view as? NSTextField, field.isEditable { return field }
+        for subview in view.subviews {
+            if let field = firstEditableField(in: subview) { return field }
+        }
+        return nil
     }
 
     private func hidePanel() {

@@ -9,6 +9,7 @@ Press a shortcut, find something you copied earlier this week, and paste it agai
 ## Features
 
 - Keeps text, images and screenshots, animated GIFs, links, files and colors
+- Pick a color from anywhere on screen with ⌃⌘C, then copy it as HEX, RGB, HSL, OKLCH or SwiftUI and check its contrast on white and black
 - Shows each link's page title and site icon, and plays GIFs from Tenor or Giphy links
 - Hover an item to magnify it (adjustable in Settings)
 - Rename anything you copied so it's easy to find again
@@ -55,6 +56,8 @@ You need a Mac on macOS 14 (Sonoma) or later. There is no download yet, so you b
 
    The app is signed only on your Mac, so macOS may ask for this permission again after you update or rebuild. If pasting stops working, turn Clipboard Manager off and on again in that list.
 
+**Pick colors (optional).** The color picker's magnifier needs System Settings › Privacy & Security › Screen & System Audio Recording turned on for Clipboard Manager. Without it, ⌃⌘C uses the standard macOS color sampler instead.
+
 **Start at login:** System Settings › General › Login Items › click + and pick Clipboard Manager.
 
 **Update:** run `git pull` in the folder, then `./scripts/install.sh` again. Your history is kept.
@@ -68,6 +71,7 @@ To build without installing, run `./scripts/build-app.sh`; the app is written to
 | Key | Action |
 | --- | --- |
 | ⇧⌘V | Open or close the history at the mouse pointer |
+| ⌃⌘C | Pick a color from the screen (click to copy, Space changes the format, arrow keys nudge, esc cancels) |
 | ↑ ↓ | Move the selection |
 | ⏎ | Paste |
 | ⌥⏎ | Paste as plain text |
