@@ -1,12 +1,14 @@
 import AppKit
 import Foundation
 
-/// Fetches a page once to find its title and site icon.
+/// Fetches a page once to find its title, site icon and preview image.
 enum LinkPreview {
     struct Result {
         var title: String?
         var icon: Data?
-        var gif: Data?
+        /// The page's preview image, kept as a GIF when it is one so it still plays.
+        var preview: Data?
+        var previewExt = "preview.jpg"
     }
 
     static func fetch(_ url: URL) async -> Result {
@@ -18,23 +20,37 @@ enum LinkPreview {
         // Only the head matters, and pages can be large.
         let html = String(decoding: data.prefix(300_000), as: UTF8.self)
         let title = (meta(html, "og:title") ?? tagText(html, "title")).map(clean)
-        let gif = await gifPreview(html, base: base)
+        var result = Result(title: title)
+        if let (data, ext) = await previewImage(html, base: base) { result.preview = data; result.previewExt = ext }
         var iconURLs = linkIcons(html).compactMap { URL(string: $0, relativeTo: base)?.absoluteURL }
         if let host = base.host() { iconURLs.append(URL(string: "https://\(host)/favicon.ico")!) }
         for iconURL in iconURLs {
-            if let png = await iconPNG(iconURL) { return Result(title: title, icon: png, gif: gif) }
+            if let png = await iconPNG(iconURL) { result.icon = png; break }
         }
-        return Result(title: title, icon: nil, gif: gif)
+        return result
     }
 
-    /// GIF sites such as Tenor and Giphy name the GIF itself as the page's preview image.
-    private static func gifPreview(_ html: String, base: URL) async -> Data? {
-        guard let src = meta(html, "og:image") ?? meta(html, "twitter:image"),
-              meta(html, "og:image:type")?.lowercased() == "image/gif" || src.lowercased().contains(".gif"),
-              let url = URL(string: src, relativeTo: base)?.absoluteURL,
+    /// The page's og:image. GIF sites such as Tenor and Giphy name the GIF itself, which is kept as is;
+    /// anything else is shrunk to a JPEG so a history full of links stays small.
+    private static func previewImage(_ html: String, base: URL) async -> (Data, String)? {
+        guard let src = meta(html, "og:image") ?? meta(html, "twitter:image") ?? meta(html, "twitter:image:src"),
+              let url = URL(string: clean(src), relativeTo: base)?.absoluteURL,
               let (data, _) = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 10)),
-              data.count < 15_000_000, data.starts(with: Array("GIF8".utf8)) else { return nil }
-        return data
+              data.count < 15_000_000 else { return nil }
+        if data.starts(with: Array("GIF8".utf8)) { return (data, "preview.gif") }
+        guard let image = NSImage(data: data), let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              cg.width >= 64, cg.height >= 32 else { return nil }
+        let scale = min(1, 1000 / Double(cg.width))
+        let w = Int(Double(cg.width) * scale), h = Int(Double(cg.height) * scale)
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        ctx.setFillColor(CGColor.white)
+        ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+        ctx.interpolationQuality = .high
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let out = ctx.makeImage(),
+              let jpeg = NSBitmapImageRep(cgImage: out).representation(using: .jpeg, properties: [.compressionFactor: 0.8]) else { return nil }
+        return (jpeg, "preview.jpg")
     }
 
     private static func iconPNG(_ url: URL) async -> Data? {

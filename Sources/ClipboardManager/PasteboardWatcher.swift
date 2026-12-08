@@ -135,18 +135,18 @@ final class PasteboardWatcher {
                         sourceBundleID: sourceID, sourceName: sourceName, signature: "txt:" + text)
     }
 
-    /// Loads the page title and site icon for a link, once.
-    private func fetchPreview(_ id: UUID, again: Bool = false) {
+    /// Loads the page title, site icon and preview image for a link, once.
+    func fetchPreview(_ id: UUID, again: Bool = false) {
         guard settings.fetchLinkPreviews, let item = store.item(id), item.linkTitle == nil || again,
               let url = URL(string: item.text ?? ""), ["http", "https"].contains(url.scheme?.lowercased()) else { return }
         Task { [store] in
             let result = await LinkPreview.fetch(url)
             let iconName = result.icon.flatMap { try? store.storeFile($0, id: id, ext: "favicon.png") }
-            let previewName = result.gif.flatMap { try? store.storeFile($0, id: id, ext: "preview.gif") }
+            let previewName = result.preview.flatMap { try? store.storeFile($0, id: id, ext: result.previewExt) }
             store.update(id) {
                 $0.linkTitle = result.title ?? ""
                 $0.faviconName = iconName
-                $0.previewName = previewName
+                $0.previewName = previewName ?? $0.previewName
             }
         }
     }

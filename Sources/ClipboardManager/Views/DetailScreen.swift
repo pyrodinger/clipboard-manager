@@ -95,9 +95,14 @@ struct DetailScreen: View {
     private var linkDetail: some View {
         let url = URL(string: item.text ?? "")
         return VStack(alignment: .leading, spacing: 14) {
-            if let preview = store.previewURL(for: item), !c.isSnapshot {
-                AnimatedImage(url: preview, fill: false)
-                    .frame(maxWidth: .infinity, maxHeight: 240)
+            if let preview = store.previewURL(for: item) {
+                if item.showsGIF {
+                    if !c.isSnapshot { AnimatedImage(url: preview, fill: false).frame(maxWidth: .infinity, maxHeight: 240) }
+                } else if let image = NSImage(contentsOf: preview) {
+                    Image(nsImage: image).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .frame(maxWidth: .infinity, maxHeight: 240)
+                }
             }
             HStack(spacing: 10) {
                 ItemThumb(item: item.previewName == nil ? item : withoutPreview(item))

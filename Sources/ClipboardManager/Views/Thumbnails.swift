@@ -70,7 +70,7 @@ struct ItemThumb: View {
                         .background(enlarged ? Theme.raised : .clear)
                         .clipShape(shape)
                 }
-            case .link where item.previewName != nil && !isSnapshot:
+            case .link where item.showsGIF && !isSnapshot:
                 if let url = store.previewURL(for: item) {
                     AnimatedImage(url: url, fill: !enlarged)
                         .frame(width: size, height: size)

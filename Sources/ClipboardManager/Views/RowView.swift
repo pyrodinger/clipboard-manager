@@ -70,7 +70,7 @@ struct RowView: View {
             }
         }
         // Colours open their details (formats, contrast); everything else pastes. ⏎ always pastes.
-        .onTapGesture { if !renaming { item.kind == .color ? c.openDetail(item) : c.paste(item) } }
+        .onTapGesture { if !renaming { [.color, .image, .link].contains(item.kind) ? c.openDetail(item) : c.paste(item) } }
         .contextMenu {
             Button("Open") { c.openDetail(item) }
             Divider()

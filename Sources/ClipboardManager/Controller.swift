@@ -158,7 +158,13 @@ final class Controller: ObservableObject {
 
     func cancelRename() { renamingID = nil }
 
+    /// Set by the app: fetches a link's preview image again.
+    var refreshLinkPreview: (UUID) -> Void = { _ in }
+    /// Links already asked for a preview this run, so pages without one are not fetched on every open.
+    private var previewRequested: Set<UUID> = []
+
     func openDetail(_ item: ClipItem) {
+        if item.kind == .link, item.previewName == nil, previewRequested.insert(item.id).inserted { refreshLinkPreview(item.id) }
         selectedID = item.id
         hoveredID = nil
         openedID = item.id

@@ -106,6 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         controller.hidePanel = { [weak self] in self?.hidePanel() }
         controller.willWritePasteboard = { [weak self] in self?.watcher.ignoreCurrentContents() }
+        controller.refreshLinkPreview = { [weak self] id in self?.watcher.fetchPreview(id, again: true) }
         controller.hotKeyChanged = { [weak self] in self?.registerHotKey() }
         controller.pickColor = { [weak self] in self?.pickColor() }
         registerHotKey()
